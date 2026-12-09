@@ -39,14 +39,15 @@ nav button.on{color:var(--ink);box-shadow:inset 0 3px var(--acc);font-weight:700
 #t{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:20}
 textarea{width:100%;height:160px;box-sizing:border-box;font:12px monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px}
 .ln{background:var(--card);border-radius:10px;padding:8px;margin:6px 0}.ln input,.ln select{margin:3px 0}#ls+button{margin:4px 0}
+nav button{font-size:13px;padding:14px 2px}
 </style></head><body>
 <header><h1 id="ttl"></h1><small id="dt"></small></header>
 <main id="m"></main>
 <button id="fab" data-a="fab" aria-label="حدث جديد">+</button>
-<nav><button data-a="tab" data-id="home">الرئيسية</button><button data-a="tab" data-id="log">السجل</button><button data-a="tab" data-id="par">السجلات</button><button data-a="tab" data-id="cash">الصندوق</button></nav>
+<nav><button data-a="tab" data-id="home">الرئيسية</button><button data-a="tab" data-id="eq">التجهيزات</button><button data-a="tab" data-id="cash">الصندوق</button><button data-a="tab" data-id="par">السجلات</button><button data-a="tab" data-id="log">السجل اليومي</button></nav>
 <div id="ov" hidden></div>
 <script>
-const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),K='nb_v1',VER='2.0';
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),K='nb_v1',VER='2.1';
 const TN={sale:'بيع تجهيزات',inst:'تركيب',rcv:'مبلغ مقبوض',buy:'شراء تجهيزات',psup:'سداد لمورّد',exp:'مصروف',adj:'تعديل الصندوق'};
 const TC={sale:'#2563eb',inst:'#e0a100',rcv:'#15803d',buy:'#7c3aed',psup:'#a855f7',exp:'#b42318',adj:'#0891b2',note:'#64748b'};
 const CU={usd:'$',syp:'ل.س'},CATS=['بطارية','إنفيرتر','إكسسوار','تركيبة','غيره'];
@@ -55,7 +56,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const num=x=>parseFloat(x)||0;
 const money=(n,c)=>(+n).toLocaleString('en-US')+' '+CU[c||'usd'];
-let D,tab='home',q='',flt='',reg='inst';
+const OPEN=new Set();let D,tab='home',q='',flt='',reg='inst';
 //LOGIC
 const tot=L=>(L||[]).reduce((s,x)=>s+num(x.q)*num(x.p),0);
 function fx(e){const r={c:0,s:0,cash:0,sham:0},m=e.m==='sham'?'sham':'cash',R=num(e.rcv);
@@ -111,8 +112,15 @@ home(){const pend=D.events.filter(e=>(e.t==='inst'||e.t==='sale')&&!e.fl).sort((
 <h3>ملاحظة جديدة</h3><input id="nt" placeholder="اكتب ملاحظة"><label>متابعة بتاريخ (اختياري)<input id="nf" type="date"></label><button data-a="addn">إضافة</button>
 ${D.notes.filter(n=>!(n.fu&&!n.done)).map(noteRow).join('')}
 <h3>النسخة الاحتياطية</h3><div class="row${stale?' warn':''}" style="cursor:default"><div>${D.last?`آخر نسخة قبل ${bk} يوم`:'لم تُحفظ أي نسخة بعد'}</div><div class="btns"><button data-a="exp">حفظ نسخة</button><button class="g" data-a="imp">استرجاع</button></div><div class="btns"><button class="g" data-a="snaps">نسخ الأيام الأخيرة</button></div></div><input type="file" id="rf" accept=".json,application/json" hidden><p class="sub">الإصدار ${VER}</p>`},
-log(){const l=D.events.filter(e=>!flt||e.t===flt).sort(byDate);let d='',h=`<select id="flt"><option value="">كل العمليات</option>${Object.entries(TN).map(([k,v])=>`<option value="${k}"${flt===k?' selected':''}>${v}</option>`).join('')}</select>`;
- for(const e of l){if(e.date!==d){d=e.date;h+=`<h3>${d}</h3>`}h+=evRow(e)}return h+(l.length?'':'<p class="empty">السجل فارغ.</p>')},
+log(){const l=D.events.filter(e=>!flt||e.t===flt).sort(byDate),G={};l.forEach(e=>(G[e.date]=G[e.date]||[]).push(e));
+ let h=`<select id="flt"><option value="">كل العمليات</option>${Object.entries(TN).map(([k,v])=>`<option value="${k}"${flt===k?' selected':''}>${v}</option>`).join('')}</select>`;
+ for(const d of Object.keys(G).sort().reverse()){const o=OPEN.has(d),nm=new Date(d+'T00:00:00').toLocaleDateString('ar',{weekday:'long'});
+  h+=`<div class="row" style="--c:var(--acc)" data-a="day" data-id="${d}"><b>${nm}</b> ${d} <small class="sub">(${G[d].length}) ${o?'▾':'▸'}</small></div>`+(o?G[d].map(e=>evRow(e)).join(''):'')}
+ return h+(l.length?'':'<p class="empty">السجل فارغ.</p>')},
+eq(){const S=stock(D),lp={},ls={};
+ for(const e of [...D.events].sort(byDate).reverse())for(const l of e.L||[])if(num(l.p)){if(e.t==='buy')lp[l.n]={p:l.p,c:e.cur};else if(e.t==='sale')ls[l.n]={p:l.p,c:e.cur}}
+ const l=Object.values(S).filter(s=>D.items[s.n]!=='تركيبة').map(s=>({...s,q:s.b-s.s})).sort((a,b)=>(b.q>0)-(a.q>0)||a.n.localeCompare(b.n,'ar')),pr=x=>x?money(x.p,x.c):'—';
+ return '<p class="sub">الأسعار للوحدة، من آخر عملية مسجّلة.</p>'+(l.map(s=>`<div class="row" style="--c:${s.q>0?TC.buy:'var(--line)'};${s.q>0?'':'opacity:.6'}" data-a="item" data-id="${encodeURIComponent(s.n)}"><b>${esc(s.n)}</b> <small class="sub">${esc(D.items[s.n]||'')}</small><div class="amt"${s.q<0?' style="color:var(--out)"':''}>${s.q>0?'المتوفر '+s.q:s.q<0?'العجز '+(-s.q):'نفدت'}</div><div class="sub">آخر شراء: ${pr(lp[s.n])} | آخر بيع: ${pr(ls[s.n])}</div></div>`).join('')||'<p class="empty">لا تجهيزات بعد. سجّل عملية شراء من زر + لتظهر هون.</p>')},
 par(){let h=`<select id="rg">${Object.entries(RG).map(([k,v])=>`<option value="${k}"${reg===k?' selected':''}>${v}</option>`).join('')}</select>`;
  if(reg==='inst')return h+(D.events.filter(e=>e.t==='inst').sort(byDate).map(e=>evRow(e)).join('')||'<p class="empty">لا تركيبات.</p>');
  if(reg==='sham')return h+(D.events.filter(e=>fx(e).sham).sort(byDate).map(e=>`<div class="row" style="--c:${TC[e.t]}" data-a="ev" data-id="${e.id}"><b>${fx(e).sham>0?'قبض':'دفع'}</b> <span>${esc((P(e.pid)||{}).name||'')}</span><div class="amt">${money(Math.abs(fx(e).sham),e.cur)}</div><div class="sub">${e.date} | ${TN[e.t]}</div></div>`).join('')||'<p class="empty">لا حركات شام كاش.</p>');
@@ -121,7 +129,7 @@ par(){let h=`<select id="rg">${Object.entries(RG).map(([k,v])=>`<option value="$
  return h+`<button data-a="newp" style="width:100%">+ جهة جديدة</button><input id="q" placeholder="ابحث بالاسم أو الهاتف" value="${esc(q)}" autocomplete="off"><div id="res"></div>`},
 cash(){const b=cashBal(D),l=D.events.filter(e=>fx(e).cash).sort(byDate);
  return `<div class="row" style="--c:var(--in);cursor:default"><div class="sub">في الصندوق الآن (نقدي فقط)</div>${['usd','syp'].map(c=>`<div class="big">${money(b[c],c)}</div>`).join('')}</div><h3>الحركات النقدية</h3>`+(l.map(e=>evRow(e)).join('')||'<p class="empty">لا حركات نقدية. سجّل قبضاً نقدياً أو مصروفاً أو "تعديل الصندوق" لإدخال الرصيد الحالي.</p>')}};
-function render(){$('#ttl').textContent={home:'اليوم',log:'السجل',par:'السجلات',cash:'الصندوق'}[tab];
+function render(){$('#ttl').textContent={home:'اليوم',eq:'التجهيزات',log:'السجل اليومي',par:'السجلات',cash:'الصندوق'}[tab];
  $('#dt').textContent=tab==='home'?new Date().toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'}):'';
  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.id===tab));
  $('#m').innerHTML=V[tab]();fillRes()}
@@ -141,7 +149,7 @@ function evForm(id,pid){const e=id?D.events.find(x=>x.id===id):{t:'sale',date:to
 <select id="t"><optgroup label="مقبوضات">${o('sale')}${o('inst')}${o('rcv')}</optgroup><optgroup label="مشتريات">${o('buy')}${o('psup')}</optgroup><optgroup label="أخرى">${o('exp')}${o('adj')}</optgroup></select>
 <div id="pw"><select id="pid"></select><div id="np" hidden><input id="npn" placeholder="الاسم"><input id="npp" placeholder="الهاتف (اختياري)" inputmode="tel"></div></div>
 <div id="lw"><datalist id="il">${Object.keys(D.items).map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div id="ls">${(e.L&&e.L.length?e.L:[{}]).map(lineH).join('')}</div><button class="g" data-a="addl">+ سطر</button><div class="amt" id="tt"></div></div>
-<div id="kw"><select id="kind"><option value="paid"${e.kind==='paid'?' selected':''}>مدفوع</option><option value="credit"${e.kind==='credit'?' selected':''}>آجل (دين للمورّد)</option><option value="co"${e.kind==='co'?' selected':''}>مشتريات شركة (للمعرفة)</option></select></div>
+<div id="kw"><select id="kind"><option value="paid"${e.kind==='paid'?' selected':''}>مدفوع</option><option value="credit"${e.kind==='credit'?' selected':''}>آجل (دين للمورّد)</option><option value="co"${e.kind==='co'?' selected':''}>مشتريات شركة</option></select></div>
 <div id="rw"><label id="rl"></label><input id="rcv" type="number" inputmode="decimal" value="${e.rcv||''}"></div>
 <div class="fa"><div id="mw" style="flex:1"><select id="m"><option value="cash"${e.m!=='sham'?' selected':''}>نقدي</option><option value="sham"${e.m==='sham'?' selected':''}>شام كاش</option></select></div><select id="cur" style="flex:1"><option value="usd"${e.cur==='usd'?' selected':''}>$</option><option value="syp"${e.cur==='syp'?' selected':''}>ل.س</option></select></div>
 <label class="c" id="fw"><input type="checkbox" id="fl"${e.fl?' checked':''}><span id="fll"></span></label>
@@ -152,7 +160,7 @@ function evForm(id,pid){const e=id?D.events.find(x=>x.id===id):{t:'sale',date:to
 function pForm(id){const p=id?P(id):{name:'',kind:'cus',phone:'',note:'',w:false};
  ov(`<div class="sheet"><button class="x" data-a="close">✕</button><h2>${id?'تعديل الجهة':'جهة جديدة'}</h2><input id="pn" placeholder="الاسم" value="${esc(p.name)}"><select id="pk"><option value="cus"${p.kind!=='sup'?' selected':''}>زبون</option><option value="sup"${p.kind==='sup'?' selected':''}>مورّد</option></select><label class="c"><input type="checkbox" id="pw2"${p.w?' checked':''}>زبون مستمر (جملة)</label><input id="pp" placeholder="الهاتف" inputmode="tel" value="${esc(p.phone)}"><input id="pt" placeholder="ملاحظة: الموقع، نوع الشغل" value="${esc(p.note)}"><div class="btns"><button data-a="sp" data-id="${id||''}">حفظ</button>${id?`<button class="g" data-a="delp" data-id="${id}">حذف</button>`:''}</div></div>`)}
 const A={
-tab(id){tab=id;q='';render();scrollTo(0,0)},fab(){evForm()},close:closeOv,ev(id){evForm(id)},
+tab(id){tab=id;q='';render();scrollTo(0,0)},day(id){OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render()},fab(){evForm()},close:closeOv,ev(id){evForm(id)},
 addl(){$('#ls').insertAdjacentHTML('beforeend',lineH({}))},
 done(id){D.events.find(x=>x.id===id).fl=true;save();render()},
 ndone(id){D.notes.find(n=>n.id===id).done=true;save();render()},
