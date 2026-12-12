@@ -36,7 +36,7 @@ nav button.on{color:var(--ink);box-shadow:inset 0 3px var(--acc);font-weight:700
 .x{position:absolute;left:8px;top:8px;background:none;color:var(--mut);padding:6px 10px}
 .c{display:flex;gap:8px;align-items:center;margin:8px 0;color:var(--ink)}.c input{width:auto}
 .fa{display:flex;gap:8px}
-#t{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:20}
+#tst{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:20}
 textarea{width:100%;height:160px;box-sizing:border-box;font:12px monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px}
 .ln{background:var(--card);border-radius:10px;padding:8px;margin:6px 0}.ln input,.ln select{margin:3px 0}#ls+button{margin:4px 0}
 nav button{font-size:13px;padding:14px 2px}
@@ -48,7 +48,7 @@ nav button{font-size:13px;padding:14px 2px}
 <nav><button data-a="tab" data-id="home">الرئيسية</button><button data-a="tab" data-id="eq">التجهيزات</button><button data-a="tab" data-id="cash">الصندوق</button><button data-a="tab" data-id="par">السجلات</button><button data-a="tab" data-id="log">السجل اليومي</button></nav>
 <div id="ov" hidden></div>
 <script>
-const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),K='nb_v1',VER='2.6';
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),K='nb_v1',VER='2.7';
 const TN={sale:'بيع تجهيزات',inst:'تركيب',rcv:'مبلغ مقبوض',buy:'شراء تجهيزات',psup:'سداد لمورّد',exp:'مصروف',adj:'تعديل الصندوق',xch:'صرف عملة'};
 const TC={sale:'#2563eb',inst:'#e0a100',rcv:'#15803d',buy:'#7c3aed',psup:'#a855f7',exp:'#b42318',adj:'#0891b2',xch:'#0d9488',note:'#64748b'};
 const CU={usd:'$',syp:'ل.س'},CATS=['بطارية','إنفيرتر','لوح شمسي','إكسسوار','تركيبة','غيره'];
@@ -107,7 +107,7 @@ function save(){try{localStorage.setItem(K,JSON.stringify(D))}catch(e){toast('ت
 function snap(){try{const S=JSON.parse(localStorage.getItem('nb_snap')||'{}'),t=today();if(S[t])return;S[t]=JSON.stringify(D);
  const ks=Object.keys(S).sort();while(ks.length>7)delete S[ks.shift()];
  for(;;){try{localStorage.setItem('nb_snap',JSON.stringify(S));break}catch(e){const k=Object.keys(S).sort();if(k.length<2)break;delete S[k[0]]}}}catch(e){}}
-function toast(m){let t=$('#t');if(!t){t=document.createElement('div');t.id='t';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2600)}
+function toast(m){let t=$('#tst');if(!t){t=document.createElement('div');t.id='tst';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2600)}
 function ov(h){$('#ov').innerHTML=h;$('#ov').hidden=false}
 function closeOv(){$('#ov').hidden=true;$('#ov').innerHTML=''}
 function ask(msg,fn){ov(`<div class="sheet"><p>${esc(msg)}</p><div class="btns"><button data-a="yes">نعم</button><button class="g" data-a="close">إلغاء</button></div></div>`);A.yes=()=>{closeOv();fn()}}
@@ -173,7 +173,7 @@ function evForm(id,pid,pre){const e=id?D.events.find(x=>x.id===id):Object.assign
 <div id="kw"><select id="kind"><option value="paid"${e.kind==='paid'?' selected':''}>مدفوع</option><option value="credit"${e.kind==='credit'?' selected':''}>آجل (دين للمورّد)</option><option value="co"${e.kind==='co'?' selected':''}>مشتريات شركة</option></select></div>
 <div id="rw"><label id="rl"></label><input id="rcv" type="number" inputmode="decimal" value="${e.rcv||''}"></div>
 <div id="xw"><select id="xd"><option value="u2s">دولار ← سوري</option><option value="s2u">سوري ← دولار</option></select><label>سعر الصرف (ليرة سورية لكل دولار)<input id="rate" type="number" inputmode="decimal" value="${e.rate||''}"></label><div class="amt" id="xr"></div></div>
-<div class="fa"><div id="mw" style="flex:1"><select id="m"><option value="cash"${e.m!=='sham'?' selected':''}>نقدي</option><option value="sham"${e.m==='sham'?' selected':''}>شام كاش</option></select></div><select id="cur" style="flex:1"><option value="usd"${e.cur==='usd'?' selected':''}>$</option><option value="syp"${e.cur==='syp'?' selected':''}>ل.س</option></select></div>
+<div class="fa"><div id="mw" style="flex:1"><select id="pm"><option value="cash"${e.m!=='sham'?' selected':''}>نقدي</option><option value="sham"${e.m==='sham'?' selected':''}>شام كاش</option></select></div><select id="cur" style="flex:1"><option value="usd"${e.cur==='usd'?' selected':''}>$</option><option value="syp"${e.cur==='syp'?' selected':''}>ل.س</option></select></div>
 <label class="c" id="fw"><input type="checkbox" id="fl"${e.fl?' checked':''}><span id="fll"></span></label>
 <label id="rmw"><span id="rml">تذكير بتاريخ</span><input id="rem" type="date" value="${e.rem||''}"></label>
 <input id="txt" placeholder="ملاحظة أو تفاصيل" value="${esc(e.txt)}"><label>التاريخ<input id="date" type="date" value="${e.date}"></label>
@@ -222,7 +222,7 @@ sevt(id){const t=$('#t').value,L=['sale','inst','buy'].includes(t)?readL():[],ki
  if(['rcv','psup','exp','adj'].includes(t)&&!R)return toast('اكتب المبلغ');
  if(t==='xch'&&(!R||!rt))return toast('اكتب المبلغ وسعر الصرف');
  L.forEach(l=>D.items[l.n]=l.c);D.hid=D.hid.filter(x=>!L.some(l=>l.n===x));
- const ev={id:id||uid(),t,date:$('#date').value||today(),pid,cur:$('#cur').value,L:L.map(({n,q,p,s})=>({n,q,p,s})),tot:T,rcv:t==='buy'?0:R,m:$('#m').value,kind,fl:(t==='sale'||t==='inst')&&$('#fl').checked,rem:(t==='sale'||t==='inst'||(t==='buy'&&kind==='credit'))?$('#rem').value:'',txt};
+ const ev={id:id||uid(),t,date:$('#date').value||today(),pid,cur:$('#cur').value,L:L.map(({n,q,p,s})=>({n,q,p,s})),tot:T,rcv:t==='buy'?0:R,m:$('#pm').value,kind,fl:(t==='sale'||t==='inst')&&$('#fl').checked,rem:(t==='sale'||t==='inst'||(t==='buy'&&kind==='credit'))?$('#rem').value:'',txt};
  if(t==='xch'){const u=$('#xd').value==='u2s';Object.assign(ev,{cur:u?'usd':'syp',cur2:u?'syp':'usd',rcv:R,rcv2:u?R*rt:Math.round(R/rt*100)/100,rate:rt,m:'cash'})}
  const i=D.events.findIndex(x=>x.id===id);if(i>=0)D.events[i]=ev;else D.events.push(ev);save();closeOv();render()},
 dele(id){ask('حذف هذه العملية؟',()=>{D.events=D.events.filter(e=>e.id!==id);save();render()})},
