@@ -43,6 +43,16 @@ nav button{font-size:13px;padding:14px 2px}
 .chip{border-radius:8px;padding:1px 8px;font-size:12px;margin-inline-start:6px;display:inline-block}
 nav button{font-size:12px;padding:12px 2px;white-space:normal;line-height:1.25}
 .pu,.po,.pn{font-size:14px;padding:8px 6px}
+.tw{overflow-x:auto;margin:8px -16px 0;padding:0 16px 8px;-webkit-overflow-scrolling:touch}
+.pt2{border-collapse:collapse;min-width:830px;width:100%;background:var(--card);font-size:14px}
+.pt2 th,.pt2 td{border:1px solid var(--line);padding:2px;text-align:center}
+.pt2 th{color:#b45309;font-weight:700;padding:6px 2px;background:var(--card)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .pt2 th{color:var(--acc)}}
+:root[data-theme="dark"] .pt2 th{color:var(--acc)}
+.pt2 .sn{position:sticky;right:0;background:var(--card);min-width:112px;text-align:right;padding:6px 8px;z-index:1}
+.pt2 tr.cat td{background:var(--bg);font-weight:700;color:var(--mut);text-align:right;padding:6px 8px}
+.pt2 input{width:100%;min-width:0;border:0;background:transparent;text-align:center;margin:0;padding:8px 2px;border-radius:0;font-size:14px}
+.cu{min-width:58px}.co{min-width:96px}.cn{min-width:78px}
 </style></head><body>
 <header><h1 id="ttl"></h1><small id="dt"></small></header>
 <main id="m"></main>
@@ -50,7 +60,7 @@ nav button{font-size:12px;padding:12px 2px;white-space:normal;line-height:1.25}
 <nav><button data-a="tab" data-id="home">الرئيسية</button><button data-a="tab" data-id="pl">الأسعار</button><button data-a="tab" data-id="eq">التجهيزات</button><button data-a="tab" data-id="cash">الصندوق</button><button data-a="tab" data-id="par">السجلات</button><button data-a="tab" data-id="log">السجل اليومي</button></nav>
 <div id="ov" hidden></div>
 <script>
-const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),K='nb_v1',VER='3.4';
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),K='nb_v1',VER='3.5';
 const TN={sale:'بيع تجهيزات',inst:'تركيب',rcv:'مبلغ مقبوض',buy:'شراء تجهيزات',psup:'سداد لمورّد',exp:'مصروف',pd:'مبلغ مدفوع',adj:'تعديل الصندوق',xch:'صرف عملة'};
 const TC={sale:'#2563eb',inst:'#e0a100',rcv:'#15803d',buy:'#7c3aed',psup:'#a855f7',exp:'#b42318',pd:'#dc2626',adj:'#0891b2',xch:'#0d9488',note:'#64748b'};
 const CU={usd:'$',syp:'ل.س'},CATS=['بطارية','إنفيرتر','لوح شمسي','إكسسوار','تركيبة','غيره'];
@@ -122,9 +132,13 @@ function plVals(n){const k=D.pl[n]||{},R=num(D.rate),dv=num(D.rdiv)||100,has=x=>
  const mk=(uk,ok,nk,def)=>{const u=has(k[uk])?k[uk]:def,o=has(k[ok])?num(k[ok]):(u!==''&&R?Math.round(num(u)*R):''),nw=has(k[nk])?num(k[nk]):(o!==''?+(o/dv).toFixed(2):'');return{u,o,n:nw}};
  return{w:mk('u','o','n',''),r:mk('rU','rO','rN',base===null?'':+(base+num(D.radd)).toFixed(2)),i:mk('iU','iO','iN',base===null?'':+(base+num(D.iadd)).toFixed(2))}}
 const fm=x=>x===''?'—':(+x).toLocaleString('en-US');
-function plRow(s){const v=plVals(s.n),G=[['w','جملة'],['r','مفرق'],['i','تركيب']],inp=(c,g,x)=>`<input class="${c}" data-g="${g}" type="number" inputmode="decimal" value="${x}">`;
- return `<div class="row" style="--c:${catC(D.items[s.n])};cursor:default" data-n="${encodeURIComponent(s.n)}"><b>${esc(s.n)}</b> <small class="sub">${s.q>0?'المتوفر '+s.q:'نفدت'}</small>${G.map(([g,l])=>`<div class="fa" style="align-items:flex-end"><b style="width:46px;font-size:13px;padding-bottom:12px">${l}</b><label style="flex:1">دولار${inp('pu',g,v[g].u)}</label><label style="flex:1">قديمة${inp('po',g,v[g].o)}</label><label style="flex:1">جديدة${inp('pn',g,v[g].n)}</label></div><div class="sub pt" data-g="${g}">قديمة ${fm(v[g].o)} | جديدة ${fm(v[g].n)}</div>`).join('')}</div>`}
-function plList(){const S=stockList().filter(s=>PLC.includes(D.items[s.n])&&(!plq||s.n.includes(plq)));let h='';for(const c of PLC){const l=S.filter(s=>D.items[s.n]===c).sort((a,b)=>a.n.localeCompare(b.n,'ar',{numeric:true}));if(l.length)h+=`<h3>${PLT[c]}</h3>`+l.map(plRow).join('')}return h||'<p class="empty">لا توجد بطاريات أو إنفيرترات أو ألواح. سجّلها بعملية شراء وبتظهر هون.</p>'}
+function plTr(s){const v=plVals(s.n),inp=(c,g,x)=>`<td><input class="${c}" data-g="${g}" type="number" inputmode="decimal" value="${x}"></td>`;
+ return `<tr data-n="${encodeURIComponent(s.n)}"><td class="sn"><b>${esc(s.n)}</b><br><small class="sub">${s.q>0?'متوفر '+s.q:'نفدت'}</small></td>${['w','r','i'].map(g=>inp('pu',g,v[g].u)+inp('po',g,v[g].o)+inp('pn',g,v[g].n)).join('')}</tr>`}
+function plList(){const S=stockList().filter(s=>PLC.includes(D.items[s.n])&&(!plq||s.n.includes(plq)));let body='';
+ for(const c of PLC){const l=S.filter(s=>D.items[s.n]===c).sort((x,y)=>x.n.localeCompare(y.n,'ar',{numeric:true}));if(l.length)body+=`<tr class="cat"><td colspan="10" style="border-right:5px solid ${catC(c)}">${PLT[c]}</td></tr>`+l.map(plTr).join('')}
+ if(!body)return '<p class="empty">لا توجد بطاريات أو إنفيرترات أو ألواح. سجّلها بعملية شراء وبتظهر هون.</p>';
+ const sub='<th class="cu">$</th><th class="co">قديمة</th><th class="cn">جديدة</th>';
+ return `<div class="tw"><table class="pt2"><thead><tr><th rowspan="2" class="sn">الاستطاعة / التجهيزة</th><th colspan="3">جملة</th><th colspan="3">مفرق</th><th colspan="3">تركيب</th></tr><tr>${sub+sub+sub}</tr></thead><tbody>${body}</tbody></table></div>`}
 function plUpd(row,skip){const v=plVals(decodeURIComponent(row.dataset.n));for(const g of ['w','r','i']){for(const [cl,f] of [['pu','u'],['po','o'],['pn','n']]){if(skip===g+cl)continue;const el=row.querySelector('.'+cl+'[data-g="'+g+'"]');if(el)el.value=v[g][f]}const t=row.querySelector('.pt[data-g="'+g+'"]');if(t)t.textContent='قديمة '+fm(v[g].o)+' | جديدة '+fm(v[g].n)}}
 function updX(){if($('#t').value!=='xch')return;const a=num($('#rcv').value),r=num($('#rate').value),u=$('#xd').value==='u2s';$('#xr').textContent=a&&r?'تدخل الصندوق: '+(u?money(a*r,'syp'):money(Math.round(a/r*100)/100,'usd')):''}
 function load(){let raw=null,j=null;try{raw=localStorage.getItem(K);j=JSON.parse(raw)}catch(e){}
