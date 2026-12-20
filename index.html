@@ -53,6 +53,7 @@ nav button{font-size:12px;padding:12px 2px;white-space:normal;line-height:1.25}
 .pt2 tr.cat td{background:var(--bg);font-weight:700;color:var(--mut);text-align:right;padding:6px 8px}
 .pt2 input{width:100%;min-width:0;border:0;background:transparent;text-align:center;margin:0;padding:8px 2px;border-radius:0;font-size:14px}
 .cu{min-width:58px}.co{min-width:96px}.cn{min-width:78px}
+nav{z-index:5}#fab{z-index:6}
 </style></head><body>
 <header><h1 id="ttl"></h1><small id="dt"></small></header>
 <main id="m"></main>
@@ -60,7 +61,7 @@ nav button{font-size:12px;padding:12px 2px;white-space:normal;line-height:1.25}
 <nav><button data-a="tab" data-id="home">الرئيسية</button><button data-a="tab" data-id="pl">الأسعار</button><button data-a="tab" data-id="eq">التجهيزات</button><button data-a="tab" data-id="cash">الصندوق</button><button data-a="tab" data-id="par">السجلات</button><button data-a="tab" data-id="log">السجل اليومي</button></nav>
 <div id="ov" hidden></div>
 <script>
-const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),K='nb_v1',VER='3.5';
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),K='nb_v1',VER='3.6';
 const TN={sale:'بيع تجهيزات',inst:'تركيب',rcv:'مبلغ مقبوض',buy:'شراء تجهيزات',psup:'سداد لمورّد',exp:'مصروف',pd:'مبلغ مدفوع',adj:'تعديل الصندوق',xch:'صرف عملة'};
 const TC={sale:'#2563eb',inst:'#e0a100',rcv:'#15803d',buy:'#7c3aed',psup:'#a855f7',exp:'#b42318',pd:'#dc2626',adj:'#0891b2',xch:'#0d9488',note:'#64748b'};
 const CU={usd:'$',syp:'ل.س'},CATS=['بطارية','إنفيرتر','لوح شمسي','إكسسوار','تركيبة','غيره'];
@@ -132,14 +133,16 @@ function plVals(n){const k=D.pl[n]||{},R=num(D.rate),dv=num(D.rdiv)||100,has=x=>
  const mk=(uk,ok,nk,def)=>{const u=has(k[uk])?k[uk]:def,o=has(k[ok])?num(k[ok]):(u!==''&&R?Math.round(num(u)*R):''),nw=has(k[nk])?num(k[nk]):(o!==''?+(o/dv).toFixed(2):'');return{u,o,n:nw}};
  return{w:mk('u','o','n',''),r:mk('rU','rO','rN',base===null?'':+(base+num(D.radd)).toFixed(2)),i:mk('iU','iO','iN',base===null?'':+(base+num(D.iadd)).toFixed(2))}}
 const fm=x=>x===''?'—':(+x).toLocaleString('en-US');
-function plTr(s){const v=plVals(s.n),inp=(c,g,x)=>`<td><input class="${c}" data-g="${g}" type="number" inputmode="decimal" value="${x}"></td>`;
+const fmI=x=>(x===''||x===undefined||x===null||isNaN(+x))?'':(+x).toLocaleString('en-US',{maximumFractionDigits:2});
+function fmtLive(el){const pos=el.selectionStart,v=String(el.value),raw=v.replace(/[^\d.]/g,''),cnt=v.slice(0,pos).replace(/[^\d.]/g,'').length,pts=raw.split('.'),i=pts[0],d=(pts[1]||'').slice(0,2),hasDot=raw.includes('.'),f=(i?(+i).toLocaleString('en-US'):'')+(hasDot?'.'+d:'');el.value=f;let c=0,p=0;for(;p<f.length&&c<cnt;p++)if(/[\d.]/.test(f[p]))c++;try{el.setSelectionRange(p,p)}catch(e){}return (i||'')+(hasDot?'.'+d:'')}
+function plTr(s){const v=plVals(s.n),inp=(c,g,x)=>`<td><input class="${c}" data-g="${g}" type="text" inputmode="decimal" value="${fmI(x)}"></td>`;
  return `<tr data-n="${encodeURIComponent(s.n)}"><td class="sn"><b>${esc(s.n)}</b><br><small class="sub">${s.q>0?'متوفر '+s.q:'نفدت'}</small></td>${['w','r','i'].map(g=>inp('pu',g,v[g].u)+inp('po',g,v[g].o)+inp('pn',g,v[g].n)).join('')}</tr>`}
 function plList(){const S=stockList().filter(s=>PLC.includes(D.items[s.n])&&(!plq||s.n.includes(plq)));let body='';
  for(const c of PLC){const l=S.filter(s=>D.items[s.n]===c).sort((x,y)=>x.n.localeCompare(y.n,'ar',{numeric:true}));if(l.length)body+=`<tr class="cat"><td colspan="10" style="border-right:5px solid ${catC(c)}">${PLT[c]}</td></tr>`+l.map(plTr).join('')}
  if(!body)return '<p class="empty">لا توجد بطاريات أو إنفيرترات أو ألواح. سجّلها بعملية شراء وبتظهر هون.</p>';
  const sub='<th class="cu">$</th><th class="co">قديمة</th><th class="cn">جديدة</th>';
  return `<div class="tw"><table class="pt2"><thead><tr><th rowspan="2" class="sn">الاستطاعة / التجهيزة</th><th colspan="3">جملة</th><th colspan="3">مفرق</th><th colspan="3">تركيب</th></tr><tr>${sub+sub+sub}</tr></thead><tbody>${body}</tbody></table></div>`}
-function plUpd(row,skip){const v=plVals(decodeURIComponent(row.dataset.n));for(const g of ['w','r','i']){for(const [cl,f] of [['pu','u'],['po','o'],['pn','n']]){if(skip===g+cl)continue;const el=row.querySelector('.'+cl+'[data-g="'+g+'"]');if(el)el.value=v[g][f]}const t=row.querySelector('.pt[data-g="'+g+'"]');if(t)t.textContent='قديمة '+fm(v[g].o)+' | جديدة '+fm(v[g].n)}}
+function plUpd(row,skip){const v=plVals(decodeURIComponent(row.dataset.n));for(const g of ['w','r','i']){for(const [cl,f] of [['pu','u'],['po','o'],['pn','n']]){if(skip===g+cl)continue;const el=row.querySelector('.'+cl+'[data-g="'+g+'"]');if(el)el.value=fmI(v[g][f])}const t=row.querySelector('.pt[data-g="'+g+'"]');if(t)t.textContent='قديمة '+fm(v[g].o)+' | جديدة '+fm(v[g].n)}}
 function updX(){if($('#t').value!=='xch')return;const a=num($('#rcv').value),r=num($('#rate').value),u=$('#xd').value==='u2s';$('#xr').textContent=a&&r?'تدخل الصندوق: '+(u?money(a*r,'syp'):money(Math.round(a/r*100)/100,'usd')):''}
 function load(){let raw=null,j=null;try{raw=localStorage.getItem(K);j=JSON.parse(raw)}catch(e){}
  if(j&&!(j.v>=2)){try{localStorage.setItem(K+'_pre2',raw)}catch(e){}j=mig(j)}
@@ -189,7 +192,7 @@ par(){let h=`<select id="rg">${Object.entries(RG).map(([k,v])=>`<option value="$
  if(reg==='stock'){const l=stockList().sort((a,b)=>a.n.localeCompare(b.n,'ar'));
   return h+(l.map(s=>`<div class="row" style="--c:${catC(D.items[s.n]||'غيره')}" data-a="item" data-id="${encodeURIComponent(s.n)}"><b>${esc(s.n)}</b> ${chip(D.items[s.n]||'غيره')}<div class="amt"${s.q<0?' style="color:var(--out)"':''}>المتوفر ${s.q}</div><div class="sub">اشتريت ${s.b} | بعت ${s.s}</div></div>`).join('')||'<p class="empty">لا تجهيزات. سجّل عملية شراء لتظهر هون.</p>')}
  return h+`<button data-a="newp" style="width:100%">+ جهة جديدة</button><input id="q" placeholder="ابحث بالاسم أو الهاتف" value="${esc(q)}" autocomplete="off"><div id="res"></div>`},
-pl(){return `<div class="row" style="cursor:default"><label>سعر الصرف (ليرة قديمة لكل دولار)<input id="prate" type="number" inputmode="decimal" value="${D.rate||''}"></label><label>الليرة الجديدة = القديمة ÷<input id="pdiv" type="number" inputmode="decimal" value="${D.rdiv||100}"></label><label>زيادة المفرق عن الجملة ($)<input id="pradd" type="number" inputmode="decimal" value="${D.radd}"></label><label>زيادة التركيب عن الجملة ($)<input id="piadd" type="number" inputmode="decimal" value="${D.iadd}"></label><p class="sub">اكتب سعر الجملة بالدولار وسعر الصرف، وتظهر الأسعار بالليرة القديمة والجديدة. وبتقدر تعدّل أي رقم يدوياً، وإذا مسحتو بيرجع للحساب التلقائي.</p></div><input id="pq" placeholder="ابحث باسم التجهيزة" value="${esc(plq)}" autocomplete="off"><div id="pll">${plList()}</div>`},
+pl(){return `<div class="row" style="cursor:default"><label>سعر الصرف (ليرة قديمة لكل دولار)<input id="prate" type="text" inputmode="decimal" value="${fmI(D.rate)}"></label><label>الليرة الجديدة = القديمة ÷<input id="pdiv" type="number" inputmode="decimal" value="${D.rdiv||100}"></label><label>زيادة المفرق عن الجملة ($)<input id="pradd" type="number" inputmode="decimal" value="${D.radd}"></label><label>زيادة التركيب عن الجملة ($)<input id="piadd" type="number" inputmode="decimal" value="${D.iadd}"></label><p class="sub">اكتب سعر الجملة بالدولار وسعر الصرف، وتظهر الأسعار بالليرة القديمة والجديدة. وبتقدر تعدّل أي رقم يدوياً، وإذا مسحتو بيرجع للحساب التلقائي.</p></div><input id="pq" placeholder="ابحث باسم التجهيزة" value="${esc(plq)}" autocomplete="off"><div id="pll">${plList()}</div>`},
 cash(){const b=cashBal(D),sb=shamBal(D),l=D.events.filter(e=>{const f=fx(e);return cbx==='sham'?f.sham:(f.cash||f.cash2)}).sort(byDate),card=(t,x,c)=>`<div class="row" style="--c:${c};cursor:default;flex:1"><div class="sub">${t}</div>${['usd','syp'].map(u=>`<div class="big" style="font-size:20px">${money(x[u],u)}</div>`).join('')}</div>`;
  return `<div class="fa">${card('الصندوق (نقدي)',b,'var(--in)')}${card('صندوق شام كاش',sb,TC.xch)}</div><select id="cb"><option value="cash"${cbx==='cash'?' selected':''}>حركات الصندوق النقدي</option><option value="sham"${cbx==='sham'?' selected':''}>حركات شام كاش</option></select>`+(l.map(e=>evRow(e)).join('')||'<p class="empty">لا حركات. سجّل قبضاً أو دفعاً، أو "تعديل الصندوق" لإدخال الرصيد الحالي.</p>')}
 };
@@ -297,8 +300,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&
 document.addEventListener('input',e=>{const c=e.target.classList;
  if(e.target.id==='q'){q=e.target.value.trim();fillRes()}
  else if(e.target.id==='pq'){plq=e.target.value.trim();$('#pll').innerHTML=plList()}
- else if(['prate','pdiv','pradd','piadd'].includes(e.target.id)){D.rate=$('#prate').value;D.rdiv=$('#pdiv').value;D.radd=$('#pradd').value;D.iadd=$('#piadd').value;save();$$('[data-n]').forEach(r=>plUpd(r,''))}
- else if(c.contains('pu')||c.contains('po')||c.contains('pn')){const row=e.target.closest('[data-n]'),n=decodeURIComponent(row.dataset.n),g=e.target.dataset.g||'w',cl=c.contains('pu')?'pu':c.contains('po')?'po':'pn',kk={pu:'U',po:'O',pn:'N'}[cl],key=g==='w'?kk.toLowerCase():g+kk;(D.pl[n]=D.pl[n]||{})[key]=e.target.value;save();plUpd(row,g+cl)}
+ else if(['prate','pdiv','pradd','piadd'].includes(e.target.id)){if(e.target.id==='prate')fmtLive(e.target);D.rate=$('#prate').value.replace(/,/g,'');D.rdiv=$('#pdiv').value;D.radd=$('#pradd').value;D.iadd=$('#piadd').value;save();$$('[data-n]').forEach(r=>plUpd(r,''))}
+ else if(c.contains('pu')||c.contains('po')||c.contains('pn')){const row=e.target.closest('[data-n]'),n=decodeURIComponent(row.dataset.n),g=e.target.dataset.g||'w',cl=c.contains('pu')?'pu':c.contains('po')?'po':'pn',kk={pu:'U',po:'O',pn:'N'}[cl],key=g==='w'?kk.toLowerCase():g+kk;(D.pl[n]=D.pl[n]||{})[key]=fmtLive(e.target);save();plUpd(row,g+cl)}
  else if(e.target.id==='ps'){fillP(kkOf(),$('#pid').value);sync()}
  else if(e.target.id==='rate'||e.target.id==='rcv')updX();
  else if(c.contains('iq')||c.contains('ip')||e.target.id==='dv')updTot();
